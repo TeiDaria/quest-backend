@@ -1,0 +1,94 @@
+openapi: 3.0.0
+info:
+  title: API Системы управления квестами
+  description: Серверная часть для прохождения текстовых квестов с ветвящимся сюжетом.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Локальный сервер разработки
+
+paths:
+  /api/quests:
+    get:
+      summary: Получить список всех квестов
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        title: { type: string }
+                        description: { type: string }
+
+  /api/quests/{id}/start:
+    post:
+      summary: Начать квест
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Квест успешно начат
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  quest_title: { type: string }
+                  current_node:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      title: { type: string }
+                      content: { type: string }
+                      is_ending: { type: boolean }
+
+  /api/progress:
+    get:
+      summary: Получить текущее состояние игрока
+      parameters:
+        - name: quest_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: Текущий узел и доступные варианты
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  node: { type: object }
+                  choices: { type: array }
+
+  /api/progress/choose:
+    post:
+      summary: Сделать выбор (перейти в другой узел)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quest_id: { type: integer, default: 1 }
+                transition_id: { type: integer }
+      responses:
+        '200':
+          description: Успешный переход
