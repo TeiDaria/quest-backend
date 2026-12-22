@@ -39,8 +39,7 @@ class QuestController
     public function start(int $questId): void
     {
         try {
-            // для простоты пока считаем, что игрок у нас всегда id=1
-            $playerId = 1; 
+            $playerId = $this->resolvePlayerId(); 
             
             $useCase = new StartQuestUseCase($this->questRepo, $this->progressRepo);
             $result = $useCase->execute($playerId, $questId);
@@ -67,9 +66,9 @@ class QuestController
             $input = json_decode(file_get_contents('php://input'), true);
             $transitionId = $input['transition_id'] ?? null;
             $questId = $input['quest_id'] ?? 1;
-            $playerId = 1;
+            $playerId = $this->resolvePlayerId(is_array($input) ? $input : null);
 
-            if (!$transitionId) {
+            if (!isset($transitionId) || !is_numeric($transitionId) || (int)$transitionId <= 0) {
                 throw new Exception("Не передан transition_id");
             }
 
@@ -96,7 +95,7 @@ class QuestController
     {
         try {
             $questId = $_GET['quest_id'] ?? 1;
-            $playerId = 1;
+            $playerId = $this->resolvePlayerId();
 
             $useCase = new GetCurrentStateUseCase($this->questRepo, $this->progressRepo);
             $result = $useCase->execute($playerId, (int)$questId);
@@ -127,5 +126,28 @@ class QuestController
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         exit;
+    }
+
+    private function resolvePlayerId(?array $input = null): int
+    {
+        $headerValue = $_SERVER['HTTP_X_PLAYER_ID'] ?? null;
+        if ($headerValue !== null && ctype_digit((string)$headerValue) && (int)$headerValue > 0) {
+            return (int)$headerValue;
+        }
+
+        $queryValue = $_GET['player_id'] ?? null;
+        if ($queryValue !== null && ctype_digit((string)$queryValue) && (int)$queryValue > 0) {
+            return (int)$queryValue;
+        }
+
+        $bodyValue = $input['player_id'] ?? null;
+        if ($bodyValue !== null && is_int($bodyValue) && $bodyValue > 0) {
+            return $bodyValue;
+        }
+        if (is_string($bodyValue) && ctype_digit($bodyValue) && (int)$bodyValue > 0) {
+            return (int)$bodyValue;
+        }
+
+        return 1;
     }
 }

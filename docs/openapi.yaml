@@ -75,7 +75,20 @@ paths:
                 properties:
                   status: { type: string }
                   node: { type: object }
-                  choices: { type: array }
+                  choices:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - transition_id
+                        - text
+                      properties:
+                        transition_id:
+                          type: integer
+                          example: 1
+                        text:
+                          type: string
+                          example: Войти в дом
 
   /api/progress/choose:
     post:
@@ -86,9 +99,24 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - transition_id
               properties:
-                quest_id: { type: integer, default: 1 }
-                transition_id: { type: integer }
+                quest_id:
+                  type: integer
+                  example: 1
+                transition_id:
+                  type: integer
+                  example: 1
       responses:
         '200':
           description: Успешный переход
+        '400':
+          description: Ошибка валидации или недопустимый переход
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
